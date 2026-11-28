@@ -2,6 +2,11 @@
 
 <img align="right" src="./.github/assets/pi-mistral.svg" height="100px" alt="mistral pi logo">
 
+> [!WARNING]
+> Using this plugin may carry some risk. Mistral can suspend or terminate an account for impersonated usage outside their own harness, though it is not yet known whether they will.
+>
+> [Terms of service](https://legal.mistral.ai/terms/)
+
 A [pi](https://pi.dev) provider for Mistral that sends the same requests as the [Vibe](https://github.com/mistralai/mistral-vibe) CLI, headers included. This bypasses Mistral's [update](https://www.reddit.com/r/MistralAI/comments/1y3nr3a/vibe_update_vibe_allowance_changes) that counts third-party coding tools as API usage, since the traffic looks like Vibe's own.
 
 ## Install
