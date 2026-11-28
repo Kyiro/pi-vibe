@@ -1,6 +1,6 @@
 {
 	"name": "pi-vibe",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"type": "module",
 	"description": "Mistral Vibe provider for pi that acts just like the Vibe CLI",
 	"license": "MIT",
