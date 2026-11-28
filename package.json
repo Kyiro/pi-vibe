@@ -1,0 +1,48 @@
+{
+	"name": "pi-vibe",
+	"version": "0.1.0",
+	"type": "module",
+	"description": "Mistral Vibe provider for pi that acts just like the Vibe CLI",
+	"license": "MIT",
+	"keywords": [
+		"pi-package",
+		"pi",
+		"mistral",
+		"vibe",
+		"provider"
+	],
+	"homepage": "https://github.com/Kyiro/pi-vibe#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Kyiro/pi-vibe.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Kyiro/pi-vibe/issues"
+	},
+	"pi": {
+		"extensions": [
+			"./src/index.ts"
+		]
+	},
+	"files": [
+		"src"
+	],
+	"scripts": {
+		"test": "node --test test/request.test.ts test/sign-in.test.ts test/auth.test.ts test/models.test.ts",
+		"test:differential": "node test/differential/run.mjs",
+		"test:differential:tool": "node test/differential/run.mjs --scenario=tool",
+		"test:login": "node test/differential/login.mjs",
+		"typecheck": "tsc --noEmit",
+		"prepublishOnly": "npm run typecheck && npm test"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-ai": "*",
+		"@earendil-works/pi-coding-agent": "*"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-ai": "^1.7.0",
+		"@earendil-works/pi-coding-agent": "^1.7.0",
+		"@types/node": "^26.6.11",
+		"typescript": "^7.0.2"
+	}
+}
