@@ -28,7 +28,7 @@
 		"src"
 	],
 	"scripts": {
-		"test": "node --test test/request.test.ts test/sign-in.test.ts test/auth.test.ts test/models.test.ts",
+		"test": "node --test test/request.test.ts test/sign-in.test.ts test/auth.test.ts test/models.test.ts test/differential/shape.test.mjs",
 		"test:differential": "node test/differential/run.mjs",
 		"test:differential:tool": "node test/differential/run.mjs --scenario=tool",
 		"test:login": "node test/differential/login.mjs",

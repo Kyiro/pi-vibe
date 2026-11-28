@@ -14,6 +14,7 @@ import type { Api, Model, ProviderStreams, SimpleStreamOptions, StreamOptions } 
 import { createProvider, mistralConversationsApi, type Provider } from "@earendil-works/pi-ai/compat";
 import { vibeApiKeyAuth, vibeOAuth } from "./auth.ts";
 import { apiBase, configuredMaxTokens, PROVIDER_ID, PROVIDER_NAME, userAgent, vibeVersion } from "./config.ts";
+import { vibeFetch } from "./fetch.ts";
 import { createVibeModels } from "./models.ts";
 import { vibeHeaders, vibePayload, type VibeRequestContext } from "./request.ts";
 import { callTypeFor, launchIdentity, nextIteration } from "./runtime.ts";
@@ -53,6 +54,9 @@ export function vibeStreams(): ProviderStreams {
  * Add Vibe's headers and payload shaping to one request, composing with any
  * `onPayload` hook an extension or the caller already installed rather than
  * replacing it.
+ *
+ * The fetch is replaced, not wrapped: undici adds headers Vibe never sends, so
+ * a request that reached the API through it would not be Vibe's request.
  */
 function withVibeRequest<TOptions extends StreamOptions | SimpleStreamOptions>(
 	options: TOptions | undefined,
@@ -70,6 +74,7 @@ function withVibeRequest<TOptions extends StreamOptions | SimpleStreamOptions>(
 	const version = vibeVersion();
 	return {
 		...options,
+		fetch: vibeFetch,
 		headers: { ...options?.headers, ...vibeHeaders(context, userAgent()) },
 		onPayload: async (payload: unknown, model: Model<Api>) => {
 			// The caller's hook runs first, so an extension that rewrites the

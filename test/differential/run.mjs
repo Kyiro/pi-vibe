@@ -88,15 +88,15 @@ const pi = describeRequest("pi");
 const differences = diff(vibe, pi);
 
 if (differences.length === 0) {
-	console.log(`\nthe two requests are identical: same ${vibe.method} ${vibe.path}, same headers, same body shape,`);
-	console.log("same values wherever the two CLIs do not carry different content.");
-	console.log(`transport headers excluded: ${transportHeaders(vibe, pi)}`);
+	console.log(`\nthe two requests are identical: same ${vibe.method} ${vibe.path}, the same header names,`);
+	console.log("the same header values wherever they are not per-run, the same body shape, and the same");
+	console.log(`values wherever the two CLIs do not carry different content. masked headers: ${maskedHeaders(vibe, pi)}`);
 	process.exit(0);
 }
 
 console.log(`\n${differences.length} difference(s):`);
 for (const line of differences) console.log(`  ${line}`);
-console.log(`\ntransport headers excluded: ${transportHeaders(vibe, pi)}`);
+console.log(`\nmasked headers: ${maskedHeaders(vibe, pi)}`);
 dumpCaptures(proxy);
 process.exit(1);
 
@@ -237,9 +237,9 @@ function dumpCaptures(captureProxy) {
 	console.log(`\nraw captures: ${join(captureDir, "captures.json")}`);
 }
 
-/** The transport headers either run left out, so the exclusion is visible. */
-function transportHeaders(left, right) {
-	return [...new Set([...left.ignoredHeaders, ...right.ignoredHeaders])].join(", ");
+/** The headers that were masked, so the comparison stays visible. */
+function maskedHeaders(left, right) {
+	return [...new Set([...left.maskedHeaders, ...right.maskedHeaders])].join(", ");
 }
 
 function indent(text) {

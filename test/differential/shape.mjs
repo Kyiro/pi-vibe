@@ -7,7 +7,7 @@
  * and the literal values of the fields that are not conversation content.
  *
  * So a capture is reduced to:
- * - the header map (minus transport-level headers, with a few masked values),
+ * - the header map, every name in it, with per-run values masked,
  * - the set of body paths with the kind of value each holds, where a short
  *   enum-like string keeps its literal (`role: "system"`) and free text does
  *   not (a prompt, a tool description),
@@ -18,35 +18,21 @@
  */
 
 /**
- * Headers that describe the HTTP stack rather than the integration.
+ * Headers whose presence is compared but whose value cannot match across runs.
  *
- * `host`, `connection`, `content-length`, `keep-alive`, and `accept-encoding`
- * are chosen by the client library. `sec-fetch-mode` and `accept-language` are
- * added by Node's own `fetch` (undici) on every request, below anything a
- * provider can influence, and Vibe's Python HTTP client sends neither; both are
- * listed in the report so the exclusion stays visible.
- */
-const TRANSPORT_HEADERS = new Set([
-	"host",
-	"connection",
-	"content-length",
-	"accept-encoding",
-	"accept-language",
-	"sec-fetch-mode",
-	"keep-alive",
-	"transfer-encoding",
-	"te",
-	"upgrade",
-	"proxy-connection",
-]);
-
-/**
- * Headers whose presence matters but whose value is per-run: the session
- * affinity is derived from the session, which is a different UUID each run.
+ * The affinity is a different session UUID each run, the credential is the
+ * test's key, the host carries the proxy's ephemeral port, and the length
+ * counts a body that differs by design (the two CLIs ship different tools and
+ * prompts). Every other header is compared by value, and every header name —
+ * masked or not — must be present in both requests. A header one client sends
+ * and the other does not is a difference, not a transport detail: it is part of
+ * the fingerprint Vibe's traffic has.
  */
 const MASKED_HEADERS = new Map([
 	["x-affinity", "<session>"],
 	["authorization", "<credential>"],
+	["host", "<host>"],
+	["content-length", "<length>"],
 ]);
 
 /**
@@ -116,13 +102,11 @@ const MASKED_PATHS = new Map([
  */
 export function describeCapture(capture) {
 	const headers = {};
-	const ignored = [];
+	const masked = [];
 	for (const [name, value] of Object.entries(capture.headers)) {
-		if (TRANSPORT_HEADERS.has(name)) {
-			ignored.push(name);
-			continue;
-		}
-		headers[name] = MASKED_HEADERS.get(name) ?? value;
+		const mask = MASKED_HEADERS.get(name);
+		if (mask !== undefined) masked.push(name);
+		headers[name] = mask ?? value;
 	}
 	const paths = new Map();
 	let body;
@@ -136,9 +120,9 @@ export function describeCapture(capture) {
 		method: capture.method,
 		path: capture.path,
 		headers,
-		/** Transport headers, excluded from the comparison and reported. */
-		ignoredHeaders: ignored.sort(),
-		comparables: comparables(headers, paths, body),
+		/** Headers whose value was replaced by a placeholder, for the report. */
+		maskedHeaders: masked.sort(),
+		comparables: comparables(paths, body),
 	};
 }
 
@@ -146,7 +130,7 @@ export function describeCapture(capture) {
  * The values the comparison is made of: exact fields with their values, and
  * every other path with its value kinds.
  */
-function comparables(headers, paths, body) {
+function comparables(paths, body) {
 	const values = {};
 	for (const path of EXACT_PATHS) {
 		values[path] = formatValues(resolveValues(body, path));
@@ -154,9 +138,6 @@ function comparables(headers, paths, body) {
 	for (const [path, masked] of MASKED_PATHS) {
 		const found = resolveValues(body, path);
 		values[path] = found.length > 0 ? masked : "<absent>";
-	}
-	for (const [name, value] of Object.entries(headers)) {
-		values[`header:${name}`] = value;
 	}
 	const shapes = {};
 	for (const [path, kinds] of paths) {
@@ -252,6 +233,26 @@ function formatValues(values) {
 	return [...new Set(values.map((value) => JSON.stringify(value)))].sort().join(" | ");
 }
 
+/**
+ * Compare header maps in both directions, so a header one client adds and the
+ * other omits is reported on its own line rather than hidden among shape
+ * differences.
+ */
+function headerDifferences(left, right) {
+	const differences = [];
+	for (const [name, value] of Object.entries(left)) {
+		if (!(name in right)) {
+			differences.push(`header only in vibe: ${name} (${value})`);
+			continue;
+		}
+		if (right[name] !== value) differences.push(`header ${name}: ${value} vs ${right[name]}`);
+	}
+	for (const [name, value] of Object.entries(right)) {
+		if (!(name in left)) differences.push(`header only in pi: ${name} (${value})`);
+	}
+	return differences;
+}
+
 function isLeafContentPath(path) {
 	return LEAF_CONTENT_PATHS.includes(path);
 }
@@ -267,12 +268,13 @@ function enumLiteral(value) {
 
 /**
  * Differences between two described captures, as readable lines. An empty array
- * means the request shapes match.
+ * means the requests match.
  */
 export function diff(left, right) {
 	const differences = [];
 	if (left.method !== right.method) differences.push(`method: ${left.method} vs ${right.method}`);
 	if (left.path !== right.path) differences.push(`path: ${left.path} vs ${right.path}`);
+	differences.push(...headerDifferences(left.headers, right.headers));
 
 	for (const [path, value] of Object.entries(left.comparables.values)) {
 		const other = right.comparables.values[path];
