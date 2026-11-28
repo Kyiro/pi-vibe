@@ -1,6 +1,6 @@
 # pi-vibe
 
-<img align="right" src="./.github/assets/mistral-pi.svg" height="100px" alt="mistral pi logo">
+<img align="right" src="./.github/assets/pi-mistral.svg" height="100px" alt="mistral pi logo">
 
 A [pi](https://pi.dev) provider for Mistral that sends the same requests as the [Vibe](https://github.com/mistralai/mistral-vibe) CLI, headers included. This bypasses Mistral's [update](https://www.reddit.com/r/MistralAI/comments/1y3nr3a/vibe_update_vibe_allowance_changes) that counts third-party coding tools as API usage, since the traffic looks like Vibe's own.
 
