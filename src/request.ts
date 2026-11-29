@@ -239,9 +239,15 @@ export function platformId(platform: string = process.platform): string {
 	return PLATFORM_IDS[platform] ?? platform;
 }
 
-/** Vibe's `platform.machine().lower()`, spelled the way Python spells it. */
+/**
+ * Vibe's `platform.machine().lower()`, spelled the way Python spells it.
+ *
+ * Python reports `aarch64` for arm64 on Linux and `arm64` on macOS, while Node
+ * says `arm64` on both, so the platform decides.
+ */
 export function machineArch(arch: string = process.arch): string {
-	return MACHINE_ARCHES[arch] ?? arch;
+	const table = process.platform === "linux" ? LINUX_MACHINE_ARCHES : MACHINE_ARCHES;
+	return table[arch] ?? arch;
 }
 
 /**
@@ -289,6 +295,12 @@ const MACHINE_ARCHES: Record<string, string> = {
 	ia32: "i686",
 	arm: "armv7l",
 	arm64: "arm64",
+};
+
+// Linux's `uname -m` calls 64-bit ARM `aarch64`, and that is what Vibe sends.
+const LINUX_MACHINE_ARCHES: Record<string, string> = {
+	...MACHINE_ARCHES,
+	arm64: "aarch64",
 };
 
 const TERM_PROGRAMS: Record<string, string> = {

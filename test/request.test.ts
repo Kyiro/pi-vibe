@@ -120,6 +120,10 @@ test("only the newest images survive; the older ones become Vibe's note", () => 
 test("platform identity matches what Vibe reports", () => {
 	assert.equal(platformId("win32"), "windows");
 	assert.equal(machineArch("x64"), "x86_64");
+	// Python's `platform.machine()` names 64-bit ARM `aarch64` on Linux and
+	// `arm64` on macOS, so the platform decides.
+	const arm64 = process.platform === "linux" ? "aarch64" : "arm64";
+	assert.equal(machineArch("arm64"), arm64);
 });
 
 test("terminal detection follows Vibe's TERM_PROGRAM, marker, and JetBrains rules", () => {
